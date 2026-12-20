@@ -8,6 +8,7 @@ import { sunArc, sunLeft, localNow } from '../js/sunArc.js';
 import { setLang } from '../js/i18n.js';
 import { dayCaption } from '../js/captions.js';
 import { settings, migrateSettings } from '../js/store.js';
+import { dayOf, expired, firstKeep, groupOf } from '../js/todos.js';
 import { CONDITIONS, DIALS, conditionById, targetDials, readForecast } from '../js/themes/daylight/weather/conditions.js';
 import { apca, apcaY, pickInk, haloFor } from '../js/themes/daylight/weather/ink.js';
 
@@ -79,6 +80,60 @@ test('defaults for a new install', () => {
     { mode, theme, showSearch, searchEngine, bmNewTab, captions, typeset, todoCard, showWeather, showTodos, weatherFx },
     { mode: 'sun', theme: 'daylight', showSearch: true, searchEngine: 'google', bmNewTab: true, captions: true, typeset: 'air', todoCard: false, showWeather: true, showTodos: true, weatherFx: false },
   );
+});
+
+/* ---------- tasks: where each one is listed, and when a finished one leaves ---------- */
+const sunday = new Date(2026, 9, 25, 12); // week 43 starts on Monday the 19th
+const at = (y, m, d) => new Date(y, m - 1, d, 15).getTime();
+const open = date => ({ done: false, date });
+const done = (date, doneAt) => ({ done: true, date, ...(doneAt && { doneAt }) });
+
+test('an unfinished task from any past day waits in one group and is never removed', () => {
+  assert.equal(groupOf(open('2026-10-25'), sunday).key, 'today');
+  assert.equal(groupOf(open('2026-10-24'), sunday).key, 'late');
+  assert.equal(groupOf(open('2024-03-01'), sunday).key, 'late');
+  for (const keep of ['week', 'month', 'year', 'forever']) assert.equal(expired(open('2020-01-01'), keep, sunday), false, keep);
+});
+
+test('a finished task is listed on the day it was finished, and the history collapses by age', () => {
+  assert.equal(dayOf(done('2026-09-01', at(2026, 10, 21))), '2026-10-21');
+  assert.equal(groupOf(done('2026-09-01', at(2026, 10, 25)), sunday).key, 'today', 'an old task finished today counts for today');
+  assert.equal(groupOf(done('2026-09-01', at(2026, 10, 21)), sunday).key, 'd:2026-10-21');
+  assert.equal(groupOf(done('2026-09-01', at(2026, 10, 12)), sunday).key, 'w:2026-42');
+  assert.equal(groupOf(done('2026-09-01', at(2026, 9, 10)), sunday).key, 'm:2026-8');
+  assert.equal(groupOf(done('2025-12-01', at(2025, 12, 2)), sunday).key, 'y:2025');
+  // Ticked off before the finish time was recorded: it stays on its own day.
+  assert.equal(groupOf(done('2026-10-21'), sunday).key, 'd:2026-10-21');
+});
+
+test('finished tasks leave after the chosen time, counted in whole days from the finish', () => {
+  assert.equal(expired(done('2026-09-01', at(2026, 9, 25)), 'month', sunday), false, '30 days ago is still kept');
+  assert.equal(expired(done('2026-09-01', at(2026, 9, 24)), 'month', sunday), true);
+  assert.equal(expired(done('2026-01-01', at(2026, 10, 25)), 'week', sunday), false, 'an old task finished today is new');
+  assert.equal(expired(done('2026-10-18', at(2026, 10, 18)), 'week', sunday), false);
+  assert.equal(expired(done('2026-10-17', at(2026, 10, 17)), 'week', sunday), true);
+  assert.equal(expired(done('2025-10-24', at(2025, 10, 24)), 'year', sunday), true);
+  assert.equal(expired(done('2025-10-26', at(2025, 10, 26)), 'year', sunday), false);
+  assert.equal(expired(done('2020-01-01'), 'forever', sunday), false);
+  assert.equal(expired(done('2026-09-24'), 'month', sunday), true, 'without a finish time the task\'s own day counts');
+});
+
+test('what was finished before the rule began is counted from that day: the update deletes nothing by itself', () => {
+  const old = done('2024-05-01'), began = '2026-10-25';
+  for (const keep of ['week', 'month', 'year']) assert.equal(expired(old, keep, sunday, began), false, keep);
+  assert.equal(expired(old, 'week', new Date(2026, 10, 1, 12), began), false, 'a week later it is still there');
+  assert.equal(expired(old, 'week', new Date(2026, 10, 2, 12), began), true, 'and leaves the day after');
+  // A task finished after the rule began is counted from its own finish.
+  assert.equal(expired(done('2026-10-20', at(2026, 10, 27)), 'week', new Date(2026, 10, 3, 12), began), false);
+  assert.equal(expired(done('2026-10-20', at(2026, 10, 27)), 'week', new Date(2026, 10, 4, 12), began), true);
+});
+
+test('whoever already has a history keeps a year of it; a new install keeps a month', () => {
+  assert.equal(settings.todoKeep, null, 'not chosen until the page first runs');
+  assert.equal(settings.todoKeepFrom, null);
+  assert.equal(firstKeep(null, sunday), 'month');
+  assert.equal(firstKeep([open('2026-10-25')], sunday), 'month');
+  assert.equal(firstKeep([open('2026-10-25'), done('2026-10-20')], sunday), 'year');
 });
 
 test('weather effects move to the main settings; the theme keeps only which weather', () => {

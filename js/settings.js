@@ -4,6 +4,7 @@ import { LANGS, t, getLang } from './i18n.js';
 import { ENGINES } from './search.js';
 import { searchCity, reverseGeocode } from './weather.js';
 import { plainIconCount, improveIcons } from './bookmarks.js';
+import { expiredCount } from './todos.js';
 import { $, h, svg, debounce, ymd } from './util.js';
 
 let dlg;
@@ -39,6 +40,13 @@ export function initSettings() {
   for (const [sel, key] of [['#sH24', 'h24'], ['#sSec', 'seconds'], ['#sWx', 'showWeather'], ['#sWxFx', 'weatherFx'],['#sTodoCard', 'todoCard'], ['#sTodos', 'showTodos'], ['#sBmNewTab', 'bmNewTab'], ['#sSearch', 'showSearch'], ['#sCaps', 'captions'], ['#sLift', 'tileLift']]) {
     $(sel).addEventListener('change', e => setSetting({ [key]: e.target.checked }));
   }
+
+  // A shorter time deletes finished tasks right away, and that cannot be undone: ask when there is something to lose.
+  $('#sTodoKeep').addEventListener('change', e => {
+    const n = expiredCount(e.target.value);
+    if (n && !confirm(t('todoKeepConfirm', { n }))) { e.target.value = S.todoKeep; return; }
+    setSetting({ todoKeep: e.target.value });
+  });
 
   // Section chips at the top of the drawer jump to their section.
   $('#sNav').addEventListener('click', e => {
@@ -87,6 +95,8 @@ export function syncSettingsUI() {
   $('#sWxFxNote').textContent = drawsWeather ? t('weatherFxNote') : t('weatherFxNone', { theme: t(THEMES.find(x => x.drawsWeather)?.name) });
   $('#sTodoCard').checked = S.todoCard;
   $('#sTodos').checked = S.showTodos;
+  $('#sTodoKeep').value = S.todoKeep;
+  $('#sTodoKeep').disabled = !S.showTodos;
   $('#sBmNewTab').checked = S.bmNewTab;
   $('#sCaps').checked = S.captions;
   $('#sLift').checked = S.tileLift;

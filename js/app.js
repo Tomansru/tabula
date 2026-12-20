@@ -1,7 +1,7 @@
 import { settings as S, on, save } from './store.js';
 import { setLang, detectLang, applyI18n, t, getLang } from './i18n.js';
 import { refreshWeather, renderWeather, sunSchedule } from './weather.js';
-import { initTodos, renderTodos, reloadTodos } from './todos.js';
+import { initTodos, renderTodos, reloadTodos, sweepTodos } from './todos.js';
 import { initBookmarks, renderBookmarks, reloadBookmarks } from './bookmarks.js';
 import { initSearch, applySearch } from './search.js';
 import { initSettings, openSettings, syncSettingsUI } from './settings.js';
@@ -57,7 +57,7 @@ function tick() {
     const first = !lastDay;
     lastDay = day;
     renderDate(now);
-    if (!first) renderTodos(); // midnight: a fresh "Today" appears
+    if (!first) sweepTodos(); // midnight: a fresh "Today" appears, and finished tasks past their time leave
   }
   const minute = now.getHours() * 60 + now.getMinutes();
   if (minute !== lastMinute) { lastMinute = minute; renderCaptions(now); }
@@ -125,6 +125,8 @@ on('settings', p => {
   if ('location' in p) notifyThemes('location');
   if ('showSearch' in p) { applySearch(); syncSettingsUI(); }
   if ('bmNewTab' in p) renderBookmarks();
+  if ('showTodos' in p) syncSettingsUI();
+  if ('todoKeep' in p) sweepTodos();
   if ('h24' in p || 'seconds' in p) tick();
   if ('showWeather' in p) { updateWeatherUI(); pullWeather(); }
   if ('weatherFx' in p) { notifyThemes('weather'); pullWeather(); }

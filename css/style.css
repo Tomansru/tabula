@@ -437,6 +437,15 @@ button.thead:hover { background: var(--hover); }
 .tlabel { font-weight: 600; font-size: var(--t-body); }
 .tsub { color: var(--fg-3); font-size: var(--t-small); }
 .tcount { margin-left: auto; color: var(--fg-3); font-size: var(--t-small); font-variant-numeric: tabular-nums; }
+/* A group's own action sits where its count is and takes its place on hover. */
+.thead-row { position: relative; }
+.thead-row .tactions { position: absolute; right: 8px; top: 50%; margin: 0; transform: translateY(-50%); }
+.thead-row:hover .tactions, .thead-row:focus-within .tactions, .thead-row.armed .tactions { opacity: 1; }
+.thead-row .tcount { transition: opacity .15s; }
+.thead-row:has(.tactions):hover .tcount, .thead-row:has(.tactions):focus-within .tcount { opacity: 0; }
+/* Armed, the clear button spells out what the second click does. */
+.thead-row.armed .tsub { visibility: hidden; }
+.thead-row.armed .tclear { width: auto; padding: 0 8px; background: var(--hover); color: #e5484d; font-size: var(--t-small); white-space: nowrap; }
 .today .thead { padding-top: 2px; }
 .today .tlabel { font-family: var(--font-display); font-size: var(--t-title); font-weight: var(--title-weight); letter-spacing: -.02em; }
 .today .tsub { font-size: var(--t-body); }
@@ -485,6 +494,12 @@ button.thead:hover { background: var(--hover); }
 .tday { flex: none; color: var(--fg-3); font-size: var(--t-small); margin-top: 1px; font-variant-numeric: tabular-nums; }
 .tactions { display: flex; gap: 2px; flex: none; margin: -2px -2px -2px 0; opacity: 0; transition: opacity .15s; }
 .titem:hover .tactions, .titem:focus-within .tactions { opacity: 1; }
+/* Next to a date the actions take no room of their own: they show in its place, and the text keeps the width. */
+.titem:has(.tday) { position: relative; }
+.titem:has(.tday) .tactions { position: absolute; right: 8px; top: 4px; margin: 0; }
+.tday { transition: opacity .15s; }
+.titem:has(.tday):hover .tday, .titem:has(.tday):focus-within .tday { opacity: 0; }
+.late .tday { min-width: 54px; text-align: right; }
 .titem input.tedit, .tadd input.tadd-input {
   flex: 1;
   min-width: 0;

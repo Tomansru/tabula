@@ -30,6 +30,8 @@ const DEFAULTS = {
   weatherFx: false, // weather on the background, for themes that draw it; which weather is the theme's own setting
   units: 'c',
   showTodos: true,
+  todoKeep: null,   // how long finished tasks stay: week | month | year | forever; chosen on the first run, see js/todos.js
+  todoKeepFrom: null, // the day that rule began (YYYY-MM-DD): what was finished earlier is counted from it
   todoCard: false,  // cards behind the side widgets (weather, tasks)
   tileLift: true,   // bookmark icons rise a little on hover
   typeset: 'air',   // typography preset: air | classic, see css/tokens.css
